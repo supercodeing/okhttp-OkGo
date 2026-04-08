@@ -156,7 +156,7 @@ public class NewsTabFragment extends BaseFragment implements SwipeRefreshLayout.
                             newsAdapter.addData(results);
                         } else {
                             //显示没有更多数据
-                            newsAdapter.loadComplete();
+                            newsAdapter.loadMoreEnd();
                             View noDataView = inflater.inflate(R.layout.item_no_data, (ViewGroup) recyclerView.getParent(), false);
                             newsAdapter.addFooterView(noDataView);
                         }
@@ -165,7 +165,7 @@ public class NewsTabFragment extends BaseFragment implements SwipeRefreshLayout.
                     @Override
                     public void onError(Response<GankResponse<List<GankModel>>> response) {
                         //显示数据加载失败,点击重试
-                        newsAdapter.showLoadMoreFailedView();
+                        newsAdapter.loadMoreFail();
                         //网络请求失败的回调,一般会弹个Toast
                         showToast(response.getException().getMessage());
                     }

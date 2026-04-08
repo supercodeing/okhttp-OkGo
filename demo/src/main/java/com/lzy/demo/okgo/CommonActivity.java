@@ -77,7 +77,7 @@ public class CommonActivity extends BaseActivity {
         data.add(new ItemModel("测试页面", "用于测试特殊情况下的网络连接,可忽略"));
     }
 
-    private class MainAdapter extends BaseQuickAdapter<ItemModel> {
+    private class MainAdapter extends BaseQuickAdapter<ItemModel, BaseViewHolder> {
 
         MainAdapter(List<ItemModel> data) {
             super(R.layout.item_main_list, data);

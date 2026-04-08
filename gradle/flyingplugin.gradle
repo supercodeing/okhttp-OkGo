@@ -1,0 +1,99 @@
+apply plugin: 'maven-publish'
+apply plugin: 'signing'
+apply plugin: 'tech.yanand.maven-central-publish'
+// Defines a custom task to package the project's source code into a JAR file.
+task androidSourcesJar(type: Jar) {
+    archiveClassifier.set('sources')
+}
+
+// Defines a custom task to generate Javadoc for the project.
+task androidJavadocs(type: Javadoc) {
+    options.encoding "UTF-8"
+    options.charSet "UTF-8"
+    failOnError false
+}
+
+// Defines a custom task to package the generated Javadoc into a JAR file.
+task androidJavadocsJar(type: Jar, dependsOn: androidJavadocs) {
+    archiveClassifier.set('javadoc')
+    from androidJavadocs.destinationDir
+}
+// Sets the Maven 'group' ID for the publication.
+group = "io.github.supercodeing"
+afterEvaluate {
+    def localProperties = new Properties()
+    def localPropertiesFile = project.rootProject.file('local.properties')
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.withInputStream { localProperties.load(it) }
+    }
+
+    project.ext["signing.keyId"] = localProperties.getProperty("signing.keyId") ?: project.findProperty("signing.keyId")
+    project.ext["signing.password"] = localProperties.getProperty("signing.password") ?: project.findProperty("signing.password")
+    project.ext["signing.secretKeyRingFile"] = localProperties.getProperty("signing.secretKeyRingFile") ?: project.findProperty("signing.secretKeyRingFile")
+    project.ext["authToken"] = localProperties.getProperty("authToken") ?: project.findProperty("authToken")
+    publishing {
+        publications {
+            tooldong(MavenPublication) {
+                groupId group
+                from components.release
+                artifactId PUBLISH_ARTIFACT_ID
+                version PUBLISH_VERSION
+
+
+
+                artifact androidSourcesJar
+                artifact androidJavadocsJar
+
+                pom {
+                    // Please define according to Sonatype official requirements
+                    name = PUBLISH_ARTIFACT_ID
+                    description = 'Android okgo'
+                    url = 'https://github.com/jeasonlzy/okhttp-OkGo'
+                    licenses {
+                        license {
+                            name = 'The Apache Software License, Version 2.0'
+                            url = 'http://www.apache.org/licenses/LICENSE-2.0.txt'
+                        }
+                    }
+
+                    developers {
+                        developer {
+                            id = 'supercodeing'
+                            name = 'supercodeing'
+                            email = 'dongbaoming123@163.com'
+                        }
+                    }
+                    scm {
+                        connection = 'scm:git@github.com:supercodeing/okhttp-OkGo.git'
+                        developerConnection = 'scm:git@github.com:supercodeing/okhttp-OkGo.git'
+                        url = 'https://github.com/supercodeing/okhttp-OkGo'
+                    }
+                }
+            }
+        }
+
+        repositories {
+            maven {
+                name = "Local"
+                url = layout.buildDirectory.dir('repos/bundles')
+            }
+        }
+    }
+
+    signing {
+        // About GPG signing, please refer to https://central.sonatype.org/publish/requirements/gpg/
+        def hasSignKey = project.ext.has("signing.keyId")
+        def hasSignPassword = project.ext.has("signing.password")
+        def hasSignKeyFile = project.ext.has("signing.secretKeyRingFile")
+        if (hasSignKey && hasSignPassword && hasSignKeyFile) {
+            sign publishing.publications.tooldong
+        }
+    }
+
+    mavenCentral {
+        repoDir = layout.buildDirectory.dir('repos/bundles')
+        authToken = project.ext["authToken"] ?: ''
+        publishingType = 'AUTOMATIC'
+        maxWait = 60
+    }
+}

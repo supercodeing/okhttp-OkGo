@@ -10,11 +10,23 @@ android {
         versionCode rootProject.ext.versionCode
         versionName rootProject.ext.versionName_okgo
     }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
 }
 
 dependencies {
-    compile fileTree(include: ['*.jar'], dir: 'libs')
-    compile 'com.squareup.okhttp3:okhttp:3.8.1'
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    api 'com.squareup.okhttp3:okhttp:3.8.1'
 }
 
 //apply from: 'bintray.gradle'
+
+ext {
+    PUBLISH_ARTIFACT_ID = 'okgo'
+    PUBLISH_VERSION = rootProject.ext.versionName_okgo
+}
+
+//apply from: '../gradle/publish-mavencentral.gradle'
+apply from: '../gradle/flyingplugin.gradle'

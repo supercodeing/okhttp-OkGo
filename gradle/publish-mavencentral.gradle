@@ -1,0 +1,131 @@
+// Applies the Maven Publish plugin, providing the capability to publish artifacts to Maven repositories.
+apply plugin: 'maven-publish'
+// Applies the Signing plugin, which is used to digital sign the published artifacts (required by Maven Central).
+apply plugin: 'signing'
+
+// Defines a custom task to package the project's source code into a JAR file.
+task androidSourcesJar(type: Jar) {
+    archiveClassifier.set('sources')
+}
+
+// Defines a custom task to generate Javadoc for the project.
+task androidJavadocs(type: Javadoc) {
+    options.encoding "UTF-8"
+    options.charSet "UTF-8"
+    failOnError false
+}
+
+// Defines a custom task to package the generated Javadoc into a JAR file.
+task androidJavadocsJar(type: Jar, dependsOn: androidJavadocs) {
+    archiveClassifier.set('javadoc')
+    from androidJavadocs.destinationDir
+}
+
+// Sets the Maven 'group' ID for the publication.
+group = "io.github.supercodeing"
+
+// afterEvaluate ensures that all project properties and plugins are loaded before configuration.
+afterEvaluate {
+    if (project.plugins.hasPlugin('com.android.library')) {
+        androidSourcesJar.from android.sourceSets.main.java.srcDirs
+        androidJavadocs.source = android.sourceSets.main.java.srcDirs
+        // Correctly add both Android SDK and dependencies to Javadoc classpath
+        android.libraryVariants.all { variant ->
+            if (variant.name == 'release') {
+                androidJavadocs.classpath += variant.getCompileClasspath(null)
+            }
+        }
+        androidJavadocs.classpath += project.files(android.getBootClasspath().join(File.pathSeparator))
+    } else {
+        try {
+            androidSourcesJar.from sourceSets.main.allSource
+            androidJavadocs.source = sourceSets.main.allJava
+            androidJavadocs.classpath += sourceSets.main.compileClasspath
+        } catch (Exception ignored) {
+        }
+    }
+
+    def localProperties = new Properties()
+    def localPropertiesFile = project.rootProject.file('local.properties')
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.withInputStream { localProperties.load(it) }
+    }
+
+    // Set signing properties manually from local.properties so the signing plugin can find them
+    project.ext["signing.keyId"] = localProperties.getProperty("signing.keyId") ?: project.findProperty("signing.keyId")
+    project.ext["signing.password"] = localProperties.getProperty("signing.password") ?: project.findProperty("signing.password")
+    project.ext["signing.secretKeyRingFile"] = localProperties.getProperty("signing.secretKeyRingFile") ?: project.findProperty("signing.secretKeyRingFile")
+
+    publishing {
+        publications {
+            toolsdong(MavenPublication) {
+                groupId group
+                artifactId PUBLISH_ARTIFACT_ID
+                version PUBLISH_VERSION
+
+                if (project.plugins.hasPlugin('com.android.library')) {
+                    def releaseComponent = components.findByName('release')
+                    if (releaseComponent != null) {
+                        from releaseComponent
+                    }
+                } else {
+                    def javaComponent = components.findByName('java')
+                    if (javaComponent != null) {
+                        from javaComponent
+                    }
+                }
+
+                artifact androidSourcesJar
+                artifact androidJavadocsJar
+
+                pom {
+                    name = PUBLISH_ARTIFACT_ID
+                    description = 'Android Networking Library'
+                    url = 'https://github.com/supercodeing/okhttp-OkGo'
+                    licenses {
+                        license {
+                            name = 'The Apache Software License, Version 2.0'
+                            url = 'http://www.apache.org/licenses/LICENSE-2.0.txt'
+                        }
+                    }
+                    developers {
+                        developer {
+                            id = 'supercodeing'
+                            name = 'supercodeing'
+                            email = 'dongbaoming123@163.com'
+                        }
+                    }
+                    scm {
+                        connection = 'scm:git@github.com:supercodeing/okhttp-OkGo.git'
+                        developerConnection = 'scm:git@github.com:supercodeing/okhttp-OkGo.git'
+                        url = 'https://github.com/supercodeing/okhttp-OkGo'
+                    }
+                }
+            }
+        }
+
+        repositories {
+            maven {
+                name = "MyMavenCentral"
+                // New Central Portal endpoint
+                url = "https://central.sonatype.com/api/v1/publisher/deployments"
+
+                credentials {
+                    username = localProperties.getProperty("mavenCentralUsername") ?: project.findProperty("mavenCentralUsername")
+                    password = localProperties.getProperty("mavenCentralPassword") ?: project.findProperty("mavenCentralPassword")
+                }
+            }
+        }
+    }
+
+    signing {
+        def hasSigningKey = project.ext.has("signing.keyId") && project.ext.has("signing.password") && project.ext.has("signing.secretKeyRingFile")
+        def secretKeyFile = hasSigningKey ? file(project.ext["signing.secretKeyRingFile"]) : null
+        
+        if (hasSigningKey && secretKeyFile.exists()) {
+            sign publishing.publications.toolsdong
+        } else {
+            println "Signing skipped for ${project.name}: signing properties or secret key file not found."
+        }
+    }
+}

@@ -38,7 +38,7 @@ import java.util.List;
  * 修订历史：
  * ================================================
  */
-public class NewsAdapter extends BaseQuickAdapter<GankModel> {
+public class NewsAdapter extends BaseQuickAdapter<GankModel, BaseViewHolder> {
 
     public NewsAdapter(List<GankModel> data) {
         super(R.layout.item_news, data);

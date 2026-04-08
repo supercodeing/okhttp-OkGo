@@ -13,9 +13,17 @@ android {
 }
 
 dependencies {
-    compile fileTree(include: ['*.jar'], dir: 'libs')
-//    compile "com.lzy.net:okgo:$versionName_okgo"
-    compile project(':okgo')
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+//    api "com.lzy.net:okgo:$versionName_okgo"
+    api project(':okgo')
 }
 
 //apply from: 'bintray.gradle'
+
+ext {
+    PUBLISH_ARTIFACT_ID = 'okserver'
+    PUBLISH_VERSION = rootProject.ext.versionName_okserver
+}
+
+//apply from: '../gradle/publish-mavencentral.gradle'
+apply from: '../gradle/flyingplugin.gradle'

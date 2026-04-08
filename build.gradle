@@ -1,22 +1,27 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 buildscript {
     repositories {
+        google()
+        mavenCentral()
         jcenter()
+        maven { url "https://jitpack.io" }
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:2.3.3'
-
-        classpath 'com.jfrog.bintray.gradle:gradle-bintray-plugin:1.7'
-        classpath 'com.github.dcendents:android-maven-gradle-plugin:1.5'
-        // NOTE: Do not place your application dependencies here; they belong
-        // in the individual module build.gradle files
+        classpath 'com.android.tools.build:gradle:4.2.2'
     }
+}
+//支持向central portal发布的三方插件
+plugins {
+    id "tech.yanand.maven-central-publish" version "1.3.0" apply false
 }
 
 allprojects {
     repositories {
-        jcenter()
+        google()
+        maven { url "https://maven.aliyun.com/repository/public" }
+        mavenCentral()
         maven { url "https://jitpack.io" }
+        jcenter()
     }
 }
 
@@ -25,7 +30,7 @@ task clean(type: Delete) {
 }
 
 ext {
-    versionCode = 27
+    versionCode = 1
     versionName_okgo = '3.0.4'
     versionName_okserver = '2.0.4'
     versionName_okrx = '1.0.2'
@@ -33,8 +38,16 @@ ext {
 
     libMinSdkVersion = 14
     appMinSdkVersion = 16
-    targetSdkVersion = 25
-    compileSdkVersion = 25
-    buildToolsVersion = '25.0.2'
-    supportVersion = '25.3.1'
+    targetSdkVersion = 31
+    compileSdkVersion = 31
+    buildToolsVersion = '27.0.3'
+    supportVersion = '27.1.1'
+
+}
+
+task publishAll {
+    dependsOn ':okgo:publishToolsdongPublicationToMyMavenCentralRepository',
+              ':okrx:publishToolsdongPublicationToMyMavenCentralRepository',
+              ':okrx2:publishToolsdongPublicationToMyMavenCentralRepository',
+              ':okserver:publishToolsdongPublicationToMyMavenCentralRepository'
 }
